@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold Mart Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; padding: 20px; }
+        
+        /* FIX: Explicit height ensures chart never collapses */
+        .chart-container {
+            position: relative;
+            height: 400px;  
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <h1 class="text-center mb-4">Gold Dashboard</h1>
+
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="chart-container">
+                <canvas id="dailyTrendChart"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-container">
+                <canvas id="regionBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // 1. Setup Data
+    // We add '|| []' to prevent crashes if data is missing
+    let raw_labels = {{ c1_labels | tojson }} || []; // Load raw data first
+    const c1_buy = {{ c1_buy | tojson }} || [];
+    const c1_sell = {{ c1_sell | tojson }} || [];
+    
+    const c2_labels = {{ c2_labels | tojson }} || [];
+    const c2_data = {{ c2_data | tojson }} || [];
+
+    // --- DATE FORMATTER LOGIC ---
+    // Converts "20231027" -> "27/10/2023"
+    const c1_labels = raw_labels.map(key => {
+        let str = String(key); // Ensure it's a string
+        if (str.length === 8) {
+            let year = str.slice(0, 4);
+            let month = str.slice(4, 6);
+            let day = str.slice(6, 8);
+            return `${day}/${month}/${year}`;
+        }
+        return str; // Return original if format is unexpected
+    });
+
+    // 2. Configure Chart 1
+    const ctx1 = document.getElementById('dailyTrendChart');
+    if (ctx1) {
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: c1_labels, // Use the new formatted labels here
+                datasets: [
+                    {
+                        label: 'Avg Buy',
+                        data: c1_buy,
+                        borderColor: 'gold',
+                        backgroundColor: 'rgba(255, 215, 0, 0.2)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Avg Sell',
+                        data: c1_sell,
+                        borderColor: 'grey',
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false, 
+            }
+        });
+    }
+
+    // 3. Configure Chart 2
+    const ctx2 = document.getElementById('regionBarChart');
+    if (ctx2) {
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: c2_labels,
+                datasets: [{
+                    label: 'Buy Price',
+                    data: c2_data,
+                    backgroundColor: 'blue'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false, 
+            }
+        });
+    }
+</script>
+</body>
+</html>
